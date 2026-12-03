@@ -1,0 +1,41 @@
+name: Build VOX CLEAN PRO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Source/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/build-plugin.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    name: Build AU + VST3 (macOS)
+    runs-on: macos-14
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Install build tools
+        run: brew install cmake ninja
+      - name: Download JUCE
+        run: git clone --depth 1 --branch 8.0.6 https://github.com/juce-framework/JUCE.git "$RUNNER_TEMP/JUCE"
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJUCE_PATH="$RUNNER_TEMP/JUCE"
+      - name: Compile AU and VST3
+        run: cmake --build build --config Release --parallel 3
+      - name: Package plugins
+        run: |
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "build/CRISTIANSINVOZ_artefacts/Release/AU/VOX CLEAN PRO.component" "dist/VOX-CLEAN-PRO-AU.zip"
+          ditto -c -k --sequesterRsrc --keepParent "build/CRISTIANSINVOZ_artefacts/Release/VST3/VOX CLEAN PRO.vst3" "dist/VOX-CLEAN-PRO-VST3.zip"
+      - name: Upload compiled plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: VOX-CLEAN-PRO-macOS-AU-VST3
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
