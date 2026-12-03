@@ -24,6 +24,18 @@ CristiansinvozAudioProcessorEditor::CristiansinvozAudioProcessorEditor (Cristian
     styleSlider (mix, sliderLabels[4], "MIX");
     styleSlider (output, sliderLabels[5], "OUTPUT");
 
+    autoCleanButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff167d8c));
+    autoCleanButton.setColour (juce::TextButton::textColourOffId, juce::Colours::white);
+    autoCleanButton.onClick = [this]
+    {
+        auto& state = audioProcessor.parameters;
+        if (auto* p = state.getParameter ("reverb"))   p->setValueNotifyingHost (0.70f);
+        if (auto* p = state.getParameter ("echo"))     p->setValueNotifyingHost (0.30f);
+        if (auto* p = state.getParameter ("room"))     p->setValueNotifyingHost (0.65f);
+        if (auto* p = state.getParameter ("preserve")) p->setValueNotifyingHost (0.85f);
+    };
+    addAndMakeVisible (autoCleanButton);
+
     auto& params = audioProcessor.parameters;
     reverbAttachment = std::make_unique<Attachment>(params, "reverb", reverb);
     echoAttachment = std::make_unique<Attachment>(params, "echo", echo);
@@ -71,6 +83,7 @@ void CristiansinvozAudioProcessorEditor::resized()
     title.setBounds (32, 18, 330, 34);
     subtitle.setBounds (33, 52, 420, 20);
     status.setBounds (32, 360, 560, 18);
+    autoCleanButton.setBounds (420, 345, 160, 34);
 
     const int x0 = 34, y0 = 112, w = 175, h = 112;
     juce::Slider* sliders[] = { &reverb, &echo, &room, &preserve, &mix, &output };
