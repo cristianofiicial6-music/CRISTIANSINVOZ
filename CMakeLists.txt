@@ -10,7 +10,7 @@ juce_add_plugin(CRISTIANSINVOZ
     COMPANY_NAME "CristianSinVoz"
     BUNDLE_ID "com.cristiansinvoz.voxcleanpro"
     PLUGIN_MANUFACTURER_CODE CrSV
-    PLUGIN_CODE VxCp
+    PLUGIN_CODE vxCp
     FORMATS AU VST3
     PRODUCT_NAME "VOX CLEAN PRO"
     DESCRIPTION "Experimental vocal ambience reduction"
@@ -23,23 +23,10 @@ juce_add_plugin(CRISTIANSINVOZ
 )
 
 juce_generate_juce_header(CRISTIANSINVOZ)
-
-target_sources(CRISTIANSINVOZ PRIVATE
-    Source/PluginProcessor.cpp
-    Source/PluginEditor.cpp
-)
-
+target_sources(CRISTIANSINVOZ PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_compile_features(CRISTIANSINVOZ PUBLIC cxx_std_17)
-target_compile_definitions(CRISTIANSINVOZ PUBLIC
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-)
-
+target_compile_definitions(CRISTIANSINVOZ PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(CRISTIANSINVOZ PRIVATE
-    juce::juce_audio_utils
-    juce::juce_dsp
-    PUBLIC
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_lto_flags
-    juce::juce_recommended_warning_flags
+    juce::juce_audio_utils juce::juce_dsp
+    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags
 )
