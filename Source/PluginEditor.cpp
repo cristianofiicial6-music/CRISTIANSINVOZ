@@ -17,12 +17,12 @@ CristiansinvozAudioProcessorEditor::CristiansinvozAudioProcessorEditor (Cristian
     status.setColour (juce::Label::textColourId, juce::Colour (0xffffc66d));
     addAndMakeVisible (status);
 
-    styleSlider (reverb, "REVERB REDUCE");
-    styleSlider (echo, "ECHO REDUCE");
-    styleSlider (room, "ROOM REDUCE");
-    styleSlider (preserve, "VOICE PRESERVE");
-    styleSlider (mix, "MIX");
-    styleSlider (output, "OUTPUT");
+    styleSlider (reverb, sliderLabels[0], "REVERB REDUCE");
+    styleSlider (echo, sliderLabels[1], "ECHO REDUCE");
+    styleSlider (room, sliderLabels[2], "ROOM REDUCE");
+    styleSlider (preserve, sliderLabels[3], "VOICE PRESERVE");
+    styleSlider (mix, sliderLabels[4], "MIX");
+    styleSlider (output, sliderLabels[5], "OUTPUT");
 
     auto& params = audioProcessor.parameters;
     reverbAttachment = std::make_unique<Attachment>(params, "reverb", reverb);
@@ -33,7 +33,7 @@ CristiansinvozAudioProcessorEditor::CristiansinvozAudioProcessorEditor (Cristian
     outputAttachment = std::make_unique<Attachment>(params, "output", output);
 }
 
-void CristiansinvozAudioProcessorEditor::styleSlider (juce::Slider& s, const juce::String& name)
+void CristiansinvozAudioProcessorEditor::styleSlider (juce::Slider& s, juce::Label& label, const juce::String& name)
 {
     s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
     s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 70, 18);
@@ -44,11 +44,10 @@ void CristiansinvozAudioProcessorEditor::styleSlider (juce::Slider& s, const juc
     s.setColour (juce::Slider::textBoxOutlineColourId, juce::Colour (0xff263943));
     s.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colour (0xff111a20));
     addAndMakeVisible (s);
-    auto* label = new juce::Label();
-    label->setText (name, juce::dontSendNotification);
-    label->setJustificationType (juce::Justification::centred);
-    label->setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
-    label->setColour (juce::Label::textColourId, juce::Colour (0xffa8bac3));
+    label.setText (name, juce::dontSendNotification);
+    label.setJustificationType (juce::Justification::centred);
+    label.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
+    label.setColour (juce::Label::textColourId, juce::Colour (0xffa8bac3));
     addAndMakeVisible (label);
     s.getProperties().set ("caption", name);
 }
@@ -78,6 +77,8 @@ void CristiansinvozAudioProcessorEditor::resized()
     for (int i = 0; i < 6; ++i)
     {
         const int col = i % 3, row = i / 3;
-        sliders[i]->setBounds (x0 + col * 188, y0 + row * 126, w, h);
+        const int x = x0 + col * 188, y = y0 + row * 126;
+        sliderLabels[(size_t) i].setBounds (x, y, w, 18);
+        sliders[i]->setBounds (x, y + 18, w, h - 18);
     }
 }
