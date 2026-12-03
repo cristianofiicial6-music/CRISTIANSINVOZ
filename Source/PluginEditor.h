@@ -13,6 +13,7 @@ public:
 private:
     CristiansinvozAudioProcessor& audioProcessor;
     juce::Slider reverb, echo, room, preserve, mix, output;
+    juce::TextButton autoCleanButton { "AUTO CLEAN" };
     juce::Label title, subtitle, status;
     std::array<juce::Label, 6> sliderLabels;
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
