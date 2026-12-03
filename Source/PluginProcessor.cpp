@@ -30,13 +30,16 @@ CristiansinvozAudioProcessor::createParameterLayout()
 
 void CristiansinvozAudioProcessor::prepareToPlay (double sampleRate, int)
 {
-    juce::dsp::ProcessSpec spec { sampleRate, 512, (juce::uint32) getTotalNumOutputChannels() };
-    juce::dsp::IIR::Coefficients<float>::Ptr hp =
-        juce::dsp::IIR::Coefficients<float>::makeHighPass (sampleRate, 65.0f);
+    auto hp = juce::dsp::IIR::Coefficients<float>::makeHighPass (sampleRate, 65.0f);
     highPassL.coefficients = hp;
     highPassR.coefficients = hp;
     highPassL.reset();
     highPassR.reset();
+
+    // Smoothed amplitude follower used by the first ambience-expander stage.
+    envelopeAttack  = std::exp (-1.0f / (0.005f * (float) sampleRate));
+    envelopeRelease = std::exp (-1.0f / (0.180f * (float) sampleRate));
+    ambienceEnvelopeL = ambienceEnvelopeR = 0.0f;
 }
 
 void CristiansinvozAudioProcessor::releaseResources() {}
@@ -45,25 +48,54 @@ void CristiansinvozAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
                                                   juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
-    const int channels = juce::jmin (2, getTotalNumInputChannels());
+    const int inputChannels = getTotalNumInputChannels();
+    const int channels = juce::jmin (2, inputChannels);
     const int samples = buffer.getNumSamples();
-    auto* dryL = buffer.getWritePointer (0);
-    juce::AudioBuffer<float> dry;
-    dry.makeCopyOf (buffer);
+    const float mix = *parameters.getRawParameterValue ("mix") * 0.01f;
+    const float outputGain = juce::Decibels::decibelsToGain (
+        *parameters.getRawParameterValue ("output"));
 
-    // Safe starting point: remove subsonic rumble and provide output/mix staging.
-    // Reverb/echo controls are parameter/UI scaffolding only in this first prototype;
-    // dedicated de-reverb/de-echo DSP is not implemented yet.
-    for (int i = 0; i < samples; ++i)
+    const float reverb = *parameters.getRawParameterValue ("reverb") * 0.01f;
+    const float room = *parameters.getRawParameterValue ("room") * 0.01f;
+    const float preserve = *parameters.getRawParameterValue ("preserve") * 0.01f;
+
+    // Gentle downward expander: attenuates low-level ambience between vocal phrases.
+    // It does not unmix a printed reverb or identify/remove discrete delay repeats.
+    const float amount = juce::jlimit (0.0f, 1.0f, 0.65f * reverb + 0.35f * room);
+    const float thresholdDb = -54.0f + (1.0f - preserve) * 18.0f;
+    const float threshold = juce::Decibels::decibelsToGain (thresholdDb);
+    const float maxAttenuationDb = amount * 12.0f;
+    const float maxAttenuation = juce::Decibels::decibelsToGain (-maxAttenuationDb);
+
+    for (int ch = 0; ch < channels; ++ch)
     {
-        float l = highPassL.processSample (dry.getSample (0, i));
-        float r = channels > 1 ? highPassR.processSample (dry.getSample (1, i)) : l;
-        const float mix = *parameters.getRawParameterValue ("mix") * 0.01f;
-        const float gain = juce::Decibels::decibelsToGain (*parameters.getRawParameterValue ("output"));
-        dryL[i] = (dry.getSample (0, i) * (1.0f - mix) + l * mix) * gain;
-        if (channels > 1)
-            buffer.getWritePointer (1)[i] = (dry.getSample (1, i) * (1.0f - mix) + r * mix) * gain;
+        auto* data = buffer.getWritePointer (ch);
+        auto& envelope = (ch == 0 ? ambienceEnvelopeL : ambienceEnvelopeR);
+        auto& filter = (ch == 0 ? highPassL : highPassR);
+
+        for (int i = 0; i < samples; ++i)
+        {
+            const float drySample = data[i];
+            const float filtered = filter.processSample (drySample);
+            const float magnitude = std::abs (filtered);
+            const float coefficient = magnitude > envelope ? envelopeAttack : envelopeRelease;
+            envelope = coefficient * envelope + (1.0f - coefficient) * magnitude;
+
+            float reduction = 1.0f;
+            if (amount > 0.001f && envelope < threshold)
+            {
+                const float position = juce::jlimit (0.0f, 1.0f,
+                    (threshold - envelope) / juce::jmax (threshold, 0.00001f));
+                reduction = 1.0f - position * (1.0f - maxAttenuation);
+            }
+
+            const float processed = filtered * reduction;
+            data[i] = (drySample * (1.0f - mix) + processed * mix) * outputGain;
+        }
     }
+
+    for (int ch = channels; ch < getTotalNumOutputChannels(); ++ch)
+        buffer.clear (ch, 0, samples);
 }
 
 juce::AudioProcessorEditor* CristiansinvozAudioProcessor::createEditor()
