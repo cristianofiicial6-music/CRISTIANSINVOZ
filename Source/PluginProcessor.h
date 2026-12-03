@@ -33,5 +33,7 @@ public:
 
 private:
     juce::dsp::IIR::Filter<float> highPassL, highPassR;
+    float ambienceEnvelopeL = 0.0f, ambienceEnvelopeR = 0.0f;
+    float envelopeAttack = 0.0f, envelopeRelease = 0.0f;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CristiansinvozAudioProcessor)
 };
